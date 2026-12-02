@@ -1,0 +1,16 @@
+build/
+.gradle/
+local.properties
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+android-app/app/debug.keystore
+*.bin
+*.elf
+*.map
+__pycache__/
+win/Tests/bin/
+win/Tests/obj/

@@ -1,0 +1,71 @@
+{
+  "board": {
+    "design_settings": {
+      "defaults": {
+        "board_thickness": 1.6
+      },
+      "rules": {}
+    }
+  },
+  "meta": {
+    "filename": "deskflow-controller.kicad_pro",
+    "version": 1
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "name": "Default",
+        "clearance": 0.2,
+        "track_width": 0.25
+      },
+      {
+        "name": "POWER_HIGH_I",
+        "clearance": 0.25,
+        "track_width": 2.0
+      },
+      {
+        "name": "USB_DIFF",
+        "clearance": 0.2,
+        "track_width": 0.35
+      }
+    ]
+  },
+  "schematic": {
+    "meta": {
+      "version": 1
+    },
+    "drawing": {
+      "default_line_thickness": 6.0
+    }
+  },
+  "sheets": [
+    [
+      "694adc08-fdcf-5c32-8420-d960ca6c0b41",
+      "01_MCU.kicad_sch"
+    ],
+    [
+      "861e72c7-2fe8-5d72-8508-464cfcd8ed13",
+      "02_USB_C.kicad_sch"
+    ],
+    [
+      "7ac79335-1feb-56e8-9092-304ecb68bd03",
+      "03_BATT_IP5306_PMIC.kicad_sch"
+    ],
+    [
+      "5c2d8ccf-4a95-5b23-8695-729f3f14a411",
+      "04_SUPERCAP_BACKUP.kicad_sch"
+    ],
+    [
+      "970f7745-af85-51f2-b1a6-37aeb8ccf032",
+      "05_BUCK_3V3_RAILS.kicad_sch"
+    ],
+    [
+      "8c8d4c8c-1811-53b2-a21e-3fcde8e4d234",
+      "06_LED_AUDIO_BUZZER.kicad_sch"
+    ],
+    [
+      "0ca82d19-bdfa-50ee-b41f-a7943d5079bf",
+      "07_MODULES_EXP.kicad_sch"
+    ]
+  ]
+}

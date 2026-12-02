@@ -1,0 +1,75 @@
+# DeskFlow ESP32 Firmware (`khkt` Classic & `deskflow_s3` ESP32-S3)
+
+This directory contains **two completely independent firmware targets**:
+
+1. **`DeskFlow ESP32 Classic`** ([`khkt/khkt.ino`](khkt/khkt.ino)) — Original production firmware for **ESP32-WROOM-32** (`4 MB` Flash, `min_spiffs`).
+2. **`DeskFlow ESP32-S3`** ([`deskflow_s3/deskflow_s3.ino`](deskflow_s3/deskflow_s3.ino)) — Redesigned architecture for **ESP32-S3 N16R8** (`16 MB` Flash, `8 MB` Octal PSRAM) featuring [`MemoryManager`](deskflow_s3/memory_manager.h), PSRAM double/differential display buffering ([`s3_display_manager.h`](deskflow_s3/s3_display_manager.h)), PSRAM JSON/screenshot/audio/SD buffers, and a dedicated S3 GPIO map.
+
+---
+
+## ESP32-S3 Target (`deskflow_s3/`) Quick Reference
+
+- **RAM Expansion Research & PCB Options:** [`docs/hardware/esp32_s3_ram_expansion.md`](../docs/hardware/esp32_s3_ram_expansion.md)
+- **ESP32-S3 Architecture & Memory Budgets:** [`docs/hardware/esp32_s3_architecture.md`](../docs/hardware/esp32_s3_architecture.md)
+- **ESP32-S3 GPIO Map:** [`docs/hardware/esp32_s3_gpio_map.md`](../docs/hardware/esp32_s3_gpio_map.md)
+- **Build Scripts:** [`scripts/build_classic.sh`](scripts/build_classic.sh) and [`scripts/build_s3.sh`](scripts/build_s3.sh)
+
+---
+
+## Classic ESP32 Target (`khkt.ino`)
+
+Arduino C++ firmware for the ESP32-WROOM-32 DeskFlow Station (`ST7789 240×320 TFT`, `WS2812B LED ring on GPIO2`, `3-button panel`, `Buzzer GPIO32`).
+
+## Files
+| File | Purpose |
+|---|---|
+| `khkt.ino` | Main sketch: Wi-Fi/MQTT, display, menus, HTTP portal |
+| `hardware_config.h` | Centralized GPIO pin definitions, compile-time conflict guards, and expansion flags (`DESKFLOW_ENABLE_SDCARD`, `DESKFLOW_ENABLE_AUDIO`, `DESKFLOW_ENABLE_EXTERNAL_SPEAKER` — all `0` by default) |
+| `sd_card_driver.h/.cpp` & `storage_manager.h/.cpp` | Reserved SPI MicroSD FATFS driver and storage manager abstraction |
+| `i2s_audio_driver.h/.cpp` & `audio_manager.h/.cpp` | Reserved classic ESP32 I2S HAL and pop-free MAX98357A speaker power manager |
+| `clock_styles.cpp/.h` | Seven clock faces + config persistence |
+| `melody.h` | Non-blocking MIDI jingle player |
+| `alarm_tune.cpp/.h` | Dedicated "DeskFlow Alert" wake-up alarm tune |
+| `i18n.cpp/.h` | Vietnamese / English runtime switch for all station screens |
+
+## Hardware Documentation & Expansion Reservation
+- **GPIO Map & Restrictions:** [docs/hardware/gpio_map.md](../docs/hardware/gpio_map.md)
+- **MicroSD (SPI) Reservation:** [docs/hardware/sdcard.md](../docs/hardware/sdcard.md)
+- **I2S Audio & Speaker (MAX98357A) Reservation:** [docs/hardware/audio.md](../docs/hardware/audio.md)
+
+## Compiling with Arduino CLI
+```bash
+arduino-cli compile --fqbn esp32:esp32:esp32 firmware-esp32/khkt --output-dir artifacts/firmware
+```
+Output binaries: `artifacts/firmware-esp32/khkt.ino.bin`, `khkt.ino.elf`, `khkt.ino.merged.bin`
+
+## MIDI melody playback (`melody.h`)
+Minimal non-blocking monophonic SMF player on the buzzer pin (`BUZZER_PIN`). Supports format 0/1 files with PPQ timing, tempo meta events, up to 128 notes (first track containing notes; channel 10/drums ignored). Respects the buzzer mute setting.
+
+- Sample melody is embedded as `SAMPLE_MELODY_MID[]` (PROGMEM). To use your own, convert a `.mid` with `xxd -i song.mid` and replace the array (or pass another array to `melodyStart(data, len)`).
+- MQTT topic `deskflow/alarm`:
+  - `{"action":"melody_play"}` starts the melody
+  - `{"action":"melody_stop"}` stops it (`stop_alarm` also stops it)
+  - `{"action":"morse_play","pattern":".-","unit_ms":60,"freq":1000}` (defaults 60 ms / 1000 Hz)
+
+## Alarm tune (`alarm_tune.cpp`)
+`math_alarm_trigger` plays a dedicated two-phrase motif instead of the old 2600 Hz
+beep, and strobes the WS2812B ring red. It is non-blocking (`alarmTuneUpdate()` from
+`loop()`), loops until `stop_alarm`, and respects the buzzer mute setting (the LED
+strobe keeps working while muted).
+
+## Station menus (hold NEXT to open, hold again to leave)
+Main list: LED ring on/off · LED brightness (0-100%) · Buzzer · Spotify volume ·
+Dark mode · Language (VI/EN). `PREV`/`NEXT` change the value, `PLAY` confirms.
+
+## LED control
+MQTT `deskflow/display` → `{"action":"led","act":"on"|"off"|"toggle"|"blink"}` and
+`{"action":"dim","led_bright":0-100}`. Screen brightness was removed: the ST7789
+backlight is hard-wired to 3.3 V.
+
+## HTTP portal
+`http://<station-ip>/` now exposes LED on/off, a 0-100% brightness slider, Spotify
+volume +/-5% (relayed to the backend) and a VI/EN switch, alongside the live screen
+mirror, telemetry and Wi-Fi manager.
+- Backend hook: `alarm_engine.play_melody()` / `stop_melody()` publish these commands.
+- Parser was verified on a host build; firmware itself not compiled (no arduino-cli available).
